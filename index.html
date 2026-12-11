@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="data:," />
+    <title>Tesla Full Screen</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #000;
+        --fg: #f5f5f7;
+        --dim: #9a9aa0;
+        --panel: #161617;
+        --line: #2c2c2e;
+        --accent: #e82127;
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; }
+      body {
+        background: var(--bg);
+        color: var(--fg);
+        font-family: "Zen Kaku Gothic New", "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+        -webkit-tap-highlight-color: transparent;
+      }
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
+
+      /* ---------- Top bar ---------- */
+      .topbar {
+        position: sticky; top: 0; z-index: 20;
+        background: rgba(0,0,0,.88);
+        backdrop-filter: blur(10px);
+        border-bottom: 1px solid var(--line);
+      }
+      .topbar-in {
+        max-width: 1200px; margin: 0 auto;
+        display: flex; align-items: center; gap: 10px;
+        padding: 10px 14px;
+        flex-wrap: wrap;
+      }
+      .clock {
+        font-variant-numeric: tabular-nums;
+        font-weight: 700; font-size: 1.05rem; letter-spacing: .04em;
+        min-width: 5.2em;
+      }
+      .clock small { display: block; font-size: .68rem; color: var(--dim); font-weight: 500; letter-spacing: .08em; }
+      .search {
+        flex: 1 1 180px;
+        display: flex; align-items: center; gap: 8px;
+        background: var(--panel); border: 1px solid var(--line); border-radius: 999px;
+        padding: 0 14px;
+      }
+      .search svg { flex: none; }
+      .search input {
+        flex: 1; min-width: 0;
+        background: none; border: 0; outline: 0;
+        color: var(--fg); font: inherit; font-size: .95rem;
+        height: 40px;
+      }
+      .search input::placeholder { color: var(--dim); }
+      .fs-btn {
+        display: inline-flex; align-items: center; gap: 8px;
+        background: var(--accent); color: #fff; border: 0; border-radius: 999px;
+        font: inherit; font-weight: 700; font-size: .92rem;
+        padding: 0 18px; height: 42px; cursor: pointer;
+      }
+      .fs-btn:active { transform: scale(.97); }
+
+      .mode-row {
+        max-width: 1200px; margin: 0 auto;
+        display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+        padding: 10px 14px 2px;
+      }
+      .mode-row .lbl { font-size: .82rem; color: var(--dim); font-weight: 700; }
+      .seg { display: inline-flex; background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
+      .seg button {
+        border: 0; background: none; color: var(--dim); font: inherit;
+        font-size: .85rem; font-weight: 700; border-radius: 999px;
+        padding: 6px 14px; cursor: pointer; min-height: 36px;
+      }
+      .seg button[aria-pressed="true"] { background: #fff; color: #000; }
+      .mode-note { font-size: .78rem; color: var(--dim); flex: 1 1 260px; line-height: 1.5; }
+
+      /* ---------- Grid ---------- */
+      main { max-width: 1200px; margin: 0 auto; padding: 8px 10px 30px; }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 6px 10px;
+      }
+      @media (max-width: 560px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+      .tile {
+        display: flex; align-items: center; justify-content: center;
+        min-height: clamp(96px, 17vw, 150px);
+        padding: 14px 8px;
+        text-decoration: none; color: var(--fg);
+        border-radius: 14px;
+        transition: background .15s ease, transform .15s ease;
+      }
+      .tile:hover, .tile:focus-visible { background: #111113; outline: none; }
+      .tile:active { transform: scale(.97); }
+      .tile[hidden] { display: none; }
+      .logo { text-align: center; line-height: 1.1; pointer-events: none; user-select: none; }
+      .logo .sub { display: block; margin-top: 6px; font-size: .68rem; color: var(--dim); font-weight: 500; letter-spacing: .06em; }
+
+      /* Brand wordmarks (typographic recreations) */
+      .g-logo { font-size: clamp(1.9rem, 5.4vw, 3.1rem); font-weight: 700; letter-spacing: -.02em; font-family: Arial, sans-serif; }
+      .g-b { color: #4285f4; } .g-r { color: #ea4335; } .g-y { color: #fbbc05; } .g-g { color: #34a853; }
+      .for-tesla { display: block; text-align: center; font-size: .68rem; color: #6e6e73; letter-spacing: .14em; margin-bottom: 2px; font-weight: 500; }
+
+      .yt { display: inline-flex; align-items: center; gap: 10px; font-weight: 900; font-size: clamp(1.5rem, 4.4vw, 2.4rem); letter-spacing: -.02em; }
+      .yt-badge { width: 1.9em; height: 1.32em; background: #ff0000; border-radius: .32em; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+      .yt-badge::after { content: ""; border-left: .52em solid #fff; border-top: .32em solid transparent; border-bottom: .32em solid transparent; margin-left: .12em; }
+
+      .netflix { font-family: Oswald, sans-serif; color: #e50914; font-weight: 600; font-size: clamp(1.8rem, 5.2vw, 3rem); letter-spacing: .01em; transform: scaleY(1.12); }
+      .prime { font-size: clamp(1.4rem, 4vw, 2.2rem); font-weight: 700; color: #00a8e1; line-height: 1; }
+      .prime .v { color: #6b7280; font-weight: 500; }
+      .prime .smile { display: block; margin: 2px auto 0; }
+      .hulu { color: #1ce783; font-weight: 900; font-size: clamp(2rem, 5.6vw, 3.3rem); letter-spacing: -.03em; text-transform: lowercase; }
+      .dazn {
+        border: 3px solid #f5f5f7; padding: .18em .3em; font-weight: 900;
+        font-size: clamp(1.3rem, 3.6vw, 2rem); line-height: 1.05; letter-spacing: .08em;
+        display: inline-grid; grid-template-columns: 1fr 1fr; gap: 0 .18em;
+      }
+      .unext { font-weight: 900; font-size: clamp(1.5rem, 4.4vw, 2.5rem); letter-spacing: .01em; }
+      .unext .mark { display: inline-block; border: 3px solid #fff; border-radius: 0 0 50% 50% / 0 0 40% 40%; width: .62em; height: .62em; margin-right: .18em; vertical-align: baseline; }
+      .disney { font-family: "Snell Roundhand", "Brush Script MT", cursive; font-size: clamp(1.8rem, 5vw, 2.9rem); color: #7db4e8; }
+      .disney .plus { font-family: Arial, sans-serif; font-weight: 300; }
+      .tiktok { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; font-weight: 700; font-size: 1rem; }
+      .dmm { font-weight: 900; font-size: clamp(1.5rem, 4.4vw, 2.5rem); }
+      .dmm small { font-size: .55em; font-weight: 700; }
+      .dtv { color: #e4002b; font-weight: 900; font-size: clamp(2rem, 5.4vw, 3.2rem); line-height: .95; }
+      .dtv small { display: block; font-size: .38em; letter-spacing: .3em; margin-top: 2px; }
+      .fod { color: #e60012; font-weight: 900; font-size: clamp(2.2rem, 6vw, 3.6rem); letter-spacing: .02em; }
+      .wowow { font-weight: 500; font-size: clamp(1.4rem, 4vw, 2.3rem); letter-spacing: .22em; border-bottom: 2px solid #f5f5f7; padding-bottom: 2px; }
+      .wowow-sub { display: block; font-size: .8rem; letter-spacing: .5em; margin-top: 8px; line-height: 1.8; padding-bottom: 2px; color: var(--fg); }
+      .paravi { color: #5b8fd6; font-weight: 700; font-size: clamp(1.6rem, 4.6vw, 2.6rem); }
+      .paravi .ring { color: #f5c518; }
+      .niconico { font-weight: 900; font-size: clamp(1.5rem, 4.4vw, 2.5rem); display: inline-flex; align-items: center; gap: .25em; }
+      .abema { font-weight: 900; font-size: clamp(1.8rem, 5.2vw, 3.1rem); letter-spacing: -.01em; }
+      .nba { font-weight: 900; color: #e60012; font-size: clamp(1.3rem, 3.8vw, 2.1rem); }
+      .nba .nba-badge { display: inline-block; background: linear-gradient(90deg, #1d428a 50%, #c8102e 50%); color: #fff; border-radius: 4px; font-size: .42em; padding: .5em .35em; vertical-align: middle; margin-right: .4em; letter-spacing: .05em; }
+      .nhk { color: #8a8a8e; font-weight: 900; font-style: italic; font-size: clamp(1.9rem, 5.4vw, 3.2rem); }
+      .nhk .plus { font-style: normal; }
+      .rakutentv { font-weight: 900; font-size: clamp(1.4rem, 4vw, 2.3rem); }
+      .spotv { font-weight: 700; font-size: clamp(1.1rem, 3.2vw, 1.7rem); letter-spacing: .06em; }
+      .danime { font-weight: 900; font-size: clamp(1.2rem, 3.4vw, 1.9rem); }
+      .danime .d { color: #e60012; }
+      .gamepad { font-size: clamp(2.4rem, 6.4vw, 4rem); line-height: 1; }
+      .back-arrow {
+        width: clamp(52px, 9vw, 84px); height: clamp(52px, 9vw, 84px);
+        border: 5px solid #fff; border-radius: 50%;
+        display: inline-flex; align-items: center; justify-content: center;
+      }
+      .back-arrow::before { content: ""; border-right: .34em solid #fff; border-top: .34em solid transparent; border-bottom: .34em solid transparent; font-size: clamp(26px, 4.6vw, 44px); margin-right: .08em; }
+
+      .empty { text-align: center; color: var(--dim); padding: 40px 0; font-size: .95rem; }
+      .empty[hidden] { display: none; }
+
+      footer {
+        max-width: 1200px; margin: 0 auto; padding: 6px 16px 34px;
+        color: var(--dim); font-size: .8rem; line-height: 1.7;
+      }
+      footer .warn {
+        border: 1px solid #5a1d1f; background: #1c0b0c; color: #f0b6b8;
+        border-radius: 12px; padding: 12px 14px; margin-bottom: 14px; font-size: .85rem;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .tile { transition: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-in">
+        <div class="clock" aria-label="現在時刻">
+          <span id="clockTime">--:--</span>
+          <small id="clockDate">読み込み中</small>
+        </div>
+        <label class="search">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#9a9aa0" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg>
+          <input id="filter" type="search" placeholder="サービスを検索" autocomplete="off" />
+        </label>
+        <button class="fs-btn" id="fsBtn" type="button">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M16 3h3a2 2 0 0 1 2 2v3"/><path d="M8 21H5a2 2 0 0 1-2-2v-3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
+          全画面にする
+        </button>
+      </div>
+      <div class="mode-row">
+        <span class="lbl">開き方</span>
+        <div class="seg" role="group" aria-label="開き方の切り替え">
+          <button type="button" id="modeRedirect" aria-pressed="true">Tesla全画面（YouTube経由）</button>
+          <button type="button" id="modeDirect" aria-pressed="false">通常リンク</button>
+        </div>
+        <p class="mode-note">「Tesla全画面」は各サービスを YouTube のリダイレクト経由で開きます。Tesla車載ブラウザで全画面表示にするための方法です。</p>
+      </div>
+    </header>
+
+    <main>
+      <div class="grid" id="grid">
+        <a class="tile" href="#" data-url="https://www.google.com/" data-name="Google グーグル 検索">
+          <span class="logo"><span class="for-tesla">For Tesla web browser</span><span class="g-logo"><span class="g-b">G</span><span class="g-r">o</span><span class="g-y">o</span><span class="g-b">g</span><span class="g-g">l</span><span class="g-r">e</span></span></span>
+        </a>
+
+        <a class="tile" href="#" data-url="https://www.youtube.com/" data-name="YouTube ユーチューブ 動画">
+          <span class="logo yt"><span class="yt-badge"></span>YouTube</span>
+        </a>
+
+        <a class="tile" href="#" data-url="https://www.netflix.com/jp/" data-name="Netflix ネットフリックス 映画 ドラマ">
+          <span class="logo netflix">NETFLIX</span>
+        </a>
+
+        <a class="tile" href="#" data-url="https://www.primevideo.com/" data-name="prime video プライムビデオ Amazon">
+          <span class="logo prime">prime <span class="v">video</span>
+            <svg class="smile" width="90" height="16" viewBox="0 0 90 16" aria-hidden="true"><path d="M4 3 C 30 15, 60 15, 82 4" fill="none" stroke="#00a8e1" stroke-width="3" stroke-linecap="round"/><path d="M76 1 L 84 3 L 79 10" fill="none" stroke="#00a8e1" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </span>
+        </a>
+
+        <a class="tile" href="#" data-url="https://www.hulu.jp/" data-name="hulu フールー">
+          <span class="logo hulu">hulu</span>
+        </a>
+
+        <a class="tile" href="#" data-url="https://www.dazn.com/ja-JP/home" data-name="DAZN ダゾーン スポーツ">
+          <span class="logo"><span class="dazn"><span>D</span><span>A</span><span>Z</span><span>N</span></span></span>
+        </a>
+
+        <a class="tile" href="#" data-url="https://video.unext.jp/" data-name="U-NEXT ユーネクスト">
+          <span class="logo unext"><span class="mark"></span>U-NEXT</span>
+        </a>
+
+        <a class="tile" href="#" data-url="https://www.disneyplus.com/ja-jp" data-name="Disney+ ディズニープラス">
+          <span class="logo disney">Disney<span class="plus">+</span></span>
+        </a>
+
+        <a class="tile" href="#" data-url="https://www.tiktok.com/" data-name="TikTok ティックトック">
+          <span class="logo tiktok">
+            <svg width="52" height="52" viewBox="0 0 48 48" aria-hidden="true"><path d="M33 6c.6 4.3 3.4 7.4 8 8.1v5.1c-3 0-5.7-.9-8-2.5v12.6c0 7-5 11.7-11.4 11.7A10.9 10.9 0 0 1 11 30.2c0-6.2 5.2-11 11.7-10.6v5.4c-3-.7-6.2 1.4-6.2 5 0 3.3 2.6 5.6 5.7 5.6 3.4 0 5.9-2.4 5.9-6.2V6H33z" fill="#f5f5f7"/></svg>
+            TikTok
+          </span>
+        </a>
+
+        <a class="tile" href="#" data-url="https://www.dmm.com/" data-name="DMM.com ディーエムエム">
+          <span class="logo dmm">DMM<small>.com</small></span>
+        </a>
+
+        <a class="tile" href="#" data-url="https://lemino.docomo.ne.jp/" data-name="dTV Lemino レミノ ドコモ">
+          <span class="logo dtv">d<small>TV</small></span>
+        </a>
+
+        <a class="tile" href="#" data-url="https://fod.fujitv.co.jp/" data-name="FOD フジテレビオンデマンド">
+          <span class="logo fod">FOD</span>
+        </a>
+
+        <a class="tile" href="#" data-url="https://wod.wowow.co.jp/" data-name="WOWOW オンデマンド ワウワウ">
+          <span class="logo"><span class="wowow">WOWOW</span><span class="wowow-sub">オンデマンド</span></span>
+        </a>
+
+        <a class="tile" href="#" data-url="https://www.paravi.jp/" data-name="Paravi パラビ">
+          <span class="logo paravi"><span class="ring">◉</span> Paravi</span>
+        </a>
+
+        <a class="tile" href="#" data-url="https://www.nicovideo.jp/" data-name="ニコニコ niconico 動画">
+          <span class="logo niconico">
+            <svg width="40" height="34" viewBox="0 0 40 34" aria-hidden="true"><path d="M14 2 L20 8 L26 2" stroke="#f5f5f7" stroke-width="3" fill="none" stroke-linecap="round"/><rect x="3" y="8" width="34" height="22" rx="4" fill="#f5f5f7"/></svg>
+            ニコニコ
+          </span>
+        </a>
+
+        <a class="tile" href="#" data-url="https://abema.tv/" data-name="Abema アベマ">
+          <span class="logo abema">Abema</span>
+        </a>
+
+        <a class="tile" href="#" data-url="https://nba.rakuten.co.jp/" data-name="NBA Rakuten 楽天 バスケットボール">
+          <span class="logo nba"><span class="nba-badge">NBA</span>Rakuten</span>
+        </a>
+
+        <a class="tile" href="#" data-url="https://plus.nhk.jp/" data-name="NHK+ エヌエイチケイプラス">
+          <span class="logo nhk">NHK<span class="plus">+</span></span>
+        </a>
+
+        <a class="tile" href="#" data-url="https://tv.rakuten.co.jp/" data-name="Rakuten TV 楽天テレビ">
+          <span class="logo rakutentv">Rakuten TV</span>
+        </a>
+
+        <a class="tile" href="#" data-url="https://www.spotvnow.jp/" data-name="SPOTV NOW スポーツ">
+          <span class="logo spotv">SPOTV NOW</span>
+        </a>
+
+        <a class="tile" href="#" data-url="https://animestore.docomo.ne.jp/" data-name="Dアニメストア アニメ">
+          <span class="logo danime"><span class="d">D</span>アニメストア</span>
+        </a>
+      </div>
+      <p class="empty" id="empty" hidden>該当するサービスがありません。</p>
+    </main>
+
+    <footer>
+      <p class="warn">⚠ 視聴は駐車中・充電中のみにしてください。走行中の画面注視・操作は危険であり、道路交通法でも禁止されています。</p>
+      <p>使い方：Teslaの車載ブラウザでこのページを開き、「全画面にする」を押すか、「Tesla全画面（YouTube経由）」モードでサービスを選ぶと全画面で開けます。各ロゴは各社の商標です。このページは各サービスへのリンク集で、公式サイトではありません。</p>
+    </footer>
+
+    <script>
+      (function () {
+        var REDIRECT = "https://www.youtube.com/redirect?q=";
+        var mode = "redirect"; // "redirect" | "direct"
+        var tiles = Array.prototype.slice.call(document.querySelectorAll(".tile"));
+
+        function applyLinks() {
+          tiles.forEach(function (t) {
+            var url = t.getAttribute("data-url");
+            t.href = mode === "redirect" ? REDIRECT + encodeURIComponent(url) : url;
+            t.target = "_blank";
+            t.rel = "noopener";
+          });
+        }
+        var btnR = document.getElementById("modeRedirect");
+        var btnD = document.getElementById("modeDirect");
+        function setMode(m) {
+          mode = m;
+          btnR.setAttribute("aria-pressed", m === "redirect" ? "true" : "false");
+          btnD.setAttribute("aria-pressed", m === "direct" ? "true" : "false");
+          applyLinks();
+        }
+        btnR.addEventListener("click", function () { setMode("redirect"); });
+        btnD.addEventListener("click", function () { setMode("direct"); });
+        applyLinks();
+
+        // Fullscreen toggle
+        var fsBtn = document.getElementById("fsBtn");
+        fsBtn.addEventListener("click", function () {
+          if (document.fullscreenElement) {
+            document.exitFullscreen();
+          } else if (document.documentElement.requestFullscreen) {
+            document.documentElement.requestFullscreen().catch(function () {});
+          }
+        });
+        document.addEventListener("fullscreenchange", function () {
+          fsBtn.lastChild.textContent = document.fullscreenElement ? " 全画面を終了" : " 全画面にする";
+        });
+
+        // Clock
+        var timeEl = document.getElementById("clockTime");
+        var dateEl = document.getElementById("clockDate");
+        var days = ["日", "月", "火", "水", "木", "金", "土"];
+        function tick() {
+          var now = new Date();
+          var hh = String(now.getHours()).padStart(2, "0");
+          var mm = String(now.getMinutes()).padStart(2, "0");
+          timeEl.textContent = hh + ":" + mm;
+          dateEl.textContent = (now.getMonth() + 1) + "月" + now.getDate() + "日（" + days[now.getDay()] + "）";
+        }
+        tick();
+        setInterval(tick, 15000);
+
+        // Filter
+        var input = document.getElementById("filter");
+        var empty = document.getElementById("empty");
+        input.addEventListener("input", function () {
+          var q = input.value.trim().toLowerCase();
+          var visible = 0;
+          tiles.forEach(function (t) {
+            var hit = !q || t.getAttribute("data-name").toLowerCase().indexOf(q) !== -1;
+            t.hidden = !hit;
+            if (hit) visible++;
+          });
+          empty.hidden = visible !== 0;
+        });
+      })();
+    </script>
+  </body>
+</html>
